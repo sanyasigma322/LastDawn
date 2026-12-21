@@ -1,0 +1,79 @@
+name: Build Last Dawn packs
+
+on:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare source
+        run: |
+          mkdir -p source
+          unzip -q LastDawn_source-1.zip -d source
+          test -f source/build.py
+          test -d source/BP
+          test -d source/RP
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: python -m pip install -r source/requirements.txt
+
+      - name: Package and verify
+        working-directory: source
+        run: python build.py --pack-only
+
+      - name: Add packaging report to job summary
+        if: always()
+        run: |
+          if [ -f source/dist/PACKAGING_REPORT.md ]; then
+            cat source/dist/PACKAGING_REPORT.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload packs
+        uses: actions/upload-artifact@v4
+        with:
+          name: LastDawn-packs
+          path: |
+            source/dist/LastDawn.mcaddon
+            source/dist/LastDawn_BP.mcpack
+            source/dist/LastDawn_RP.mcpack
+            source/dist/PACKAGING_REPORT.md
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download packs
+        uses: actions/download-artifact@v4
+        with:
+          name: LastDawn-packs
+          path: dist
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/LastDawn.mcaddon
+            dist/LastDawn_BP.mcpack
+            dist/LastDawn_RP.mcpack
+            dist/PACKAGING_REPORT.md
+          generate_release_notes: true
