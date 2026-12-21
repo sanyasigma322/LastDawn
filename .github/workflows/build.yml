@@ -21,9 +21,9 @@ jobs:
         run: |
           mkdir -p source
           unzip -q LastDawn_source-1.zip -d source
-          test -f source/build.py
-          test -d source/BP
-          test -d source/RP
+          test -f source/LastDawn/build.py
+          test -d source/LastDawn/BP
+          test -d source/LastDawn/RP
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -31,17 +31,17 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: python -m pip install -r source/requirements.txt
+        run: python -m pip install -r source/LastDawn/requirements.txt
 
       - name: Package and verify
-        working-directory: source
+        working-directory: source/LastDawn
         run: python build.py --pack-only
 
       - name: Add packaging report to job summary
         if: always()
         run: |
-          if [ -f source/dist/PACKAGING_REPORT.md ]; then
-            cat source/dist/PACKAGING_REPORT.md >> "$GITHUB_STEP_SUMMARY"
+          if [ -f source/LastDawn/dist/PACKAGING_REPORT.md ]; then
+            cat source/LastDawn/dist/PACKAGING_REPORT.md >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Upload packs
@@ -49,10 +49,10 @@ jobs:
         with:
           name: LastDawn-packs
           path: |
-            source/dist/LastDawn.mcaddon
-            source/dist/LastDawn_BP.mcpack
-            source/dist/LastDawn_RP.mcpack
-            source/dist/PACKAGING_REPORT.md
+            source/LastDawn/dist/LastDawn.mcaddon
+            source/LastDawn/dist/LastDawn_BP.mcpack
+            source/LastDawn/dist/LastDawn_RP.mcpack
+            source/LastDawn/dist/PACKAGING_REPORT.md
           if-no-files-found: error
 
   release:
